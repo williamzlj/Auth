@@ -80,6 +80,8 @@
   .btn:hover{background:#20304d;border-color:#31456b}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn:disabled:hover{background:var(--surface2);border-color:var(--line)}
+  /* 按钮内联图标：与文字同一行，不参与文案翻译 */
+  .btn-ico{width:15px;height:15px;flex:0 0 auto;opacity:.92}
   .btn-primary{
     background:linear-gradient(135deg,#4d8dff,#3a6cdf);border-color:transparent;
     color:#fff;font-weight:600;box-shadow:0 8px 22px rgba(77,141,255,.28);
@@ -123,8 +125,10 @@
     background-repeat:no-repeat;background-position:right 8px center;
   }
   .lang-select:focus{border-color:var(--accent)}
-  .gate-lang{position:absolute;top:14px;right:14px}
-  .modal-head .lang-select{margin-left:auto;margin-right:8px}
+  .gate-lang{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:7px}
+  .globe-ico{width:15px;height:15px;flex:0 0 auto;color:var(--muted)}
+  .lang-wrap{display:inline-flex;align-items:center;gap:7px;margin-left:auto;margin-right:8px}
+  .lang-wrap .lang-select{margin:0}
   @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   .gate-logo{
     width:54px;height:54px;border-radius:17px;margin-bottom:20px;
@@ -583,7 +587,7 @@
 <!-- ============ 锁屏 / 首次设置 ============ -->
 <div class="gate" id="gate">
   <div class="gate-card">
-    <div class="gate-lang"><select class="lang-select" data-lang-select aria-label="Language"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></div>
+    <div class="gate-lang"><svg class="globe-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.6 12h16.8"></path><path d="M12 3.6c2.25 2.4 3.4 5.3 3.4 8.4s-1.15 6-3.4 8.4c-2.25-2.4-3.4-5.3-3.4-8.4S9.75 6 12 3.6z"></path></svg><select class="lang-select" data-lang-select aria-label="Language"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></div>
     <div class="gate-logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="11.2" fill="none" stroke="#ffffff" stroke-width="4.4"></circle><path d="M20 20V12.6M20 20h6.2" fill="none" stroke="#7aa9ff" stroke-width="4.4" stroke-linecap="round"></path></svg></div>
     <h1 id="gateTitle">解锁验证器</h1>
     <p class="gate-desc" id="gateDesc">输入主密码后查看动态验证码。所有密钥经 AES-GCM 加密保存在本机，不会上传到任何服务器。</p>
@@ -634,9 +638,9 @@
       <button class="btn btn-primary" id="btnAdd" data-i18n="＋ 添加账户">＋ 添加账户</button>
       <button class="btn" id="btnFoldAll" title="折叠或展开全部卡片" data-i18n="全部展开" data-i18n-title="折叠或展开全部卡片">全部展开</button>
       <button class="btn" id="btnHideAll" title="遮挡或显示全部验证码" data-i18n="全部隐藏" data-i18n-title="遮挡或显示全部验证码">全部隐藏</button>
-      <button class="btn" id="btnSync" title="在手机与电脑之间传输加密数据" data-i18n="同步" data-i18n-title="在手机与电脑之间传输加密数据">同步</button>
-      <button class="btn" id="btnSettings" title="设置与备份" data-i18n="设置" data-i18n-title="设置与备份">设置</button>
-      <button class="btn" id="btnLock" title="立即锁定" data-i18n="锁定" data-i18n-title="立即锁定">锁定</button>
+      <button class="btn" id="btnSync" title="在手机与电脑之间传输加密数据" data-i18n-title="在手机与电脑之间传输加密数据"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.8 3.4v5.2h-5.2"/></svg><span data-i18n="同步">同步</span></button>
+      <button class="btn" id="btnSettings" title="设置与备份" data-i18n-title="设置与备份"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"></circle><path d="M19.1 14.6a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H2.9a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V2.9a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"></path></svg><span data-i18n="设置">设置</span></button>
+      <button class="btn" id="btnLock" title="立即锁定" data-i18n-title="立即锁定"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.6" y="10.4" width="14.8" height="9.8" rx="2.4"></rect><path d="M8.3 10.4V7.6a3.7 3.7 0 0 1 7.4 0v2.8"></path></svg><span data-i18n="锁定">锁定</span></button>
       <div class="gtimer" id="gTimer" title="验证码刷新倒计时" data-i18n-title="验证码刷新倒计时">
         <svg viewBox="0 0 44 44">
           <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
@@ -932,7 +936,7 @@
   <div class="modal-box">
     <div class="modal-head">
       <h3 data-i18n="设置与备份">设置与备份</h3>
-      <select class="lang-select" data-lang-select aria-label="Language"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select>
+      <span class="lang-wrap"><svg class="globe-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"></circle><path d="M3.6 12h16.8"></path><path d="M12 3.6c2.25 2.4 3.4 5.3 3.4 8.4s-1.15 6-3.4 8.4c-2.25-2.4-3.4-5.3-3.4-8.4S9.75 6 12 3.6z"></path></svg><select class="lang-select" data-lang-select aria-label="Language"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></span>
       <button class="icon-btn" data-close="settings" title="关闭" data-i18n-title="关闭">✕</button>
     </div>
     <div class="modal-body">
