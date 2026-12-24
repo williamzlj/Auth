@@ -5,329 +5,490 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>身份验证器 · 本地 TOTP · 使用说明</title>
+<meta name="description" content="一个网页文件就能用的两步验证器：不安装、不上传、断网也能用。">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='11.2' fill='none' stroke='%23fff' stroke-width='4.4'/%3E%3Cpath d='M20 20V12.6M20 20h6.2' fill='none' stroke='%237aa9ff' stroke-width='4.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root{
-    --bg:#080d18;
-    --bg2:#0c1322;
-    --surface:#121b2c;
-    --surface2:#18233a;
-    --line:#233149;
-    --text:#e9eefb;
-    --muted:#95a3c0;
-    --accent:#4d8dff;
-    --accent2:#22d3ee;
-    --warn:#f59e0b;
-    --danger:#e03131;
-    --radius:16px;
+    --bg:#080d18; --surface:#121b2c; --surface2:#18233a; --line:#233149;
+    --text:#e9eefb; --muted:#9aa8c4; --accent:#4d8dff; --cyan:#22d3ee;
+    --good:#34d399; --bad:#f87171; --radius:16px;
   }
   *{box-sizing:border-box}
   body{
-    margin:0;
+    margin:0;color:var(--text);line-height:1.8;font-size:16.5px;
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-    font-size:16px;
-    line-height:1.75;
-    color:var(--text);
     background:
-      radial-gradient(900px 520px at 12% -12%, rgba(77,141,255,.20), transparent 60%),
-      radial-gradient(760px 440px at 92% -4%, rgba(34,211,238,.13), transparent 58%),
+      radial-gradient(880px 500px at 10% -10%, rgba(77,141,255,.20), transparent 62%),
+      radial-gradient(720px 420px at 94% -6%, rgba(34,211,238,.12), transparent 58%),
       var(--bg);
     -webkit-font-smoothing:antialiased;
   }
-  a{color:#8fb8ff;text-decoration:none}
+  a{color:#9cc2ff;text-decoration:none}
   a:hover{text-decoration:underline}
-  .wrap{max-width:920px;margin:0 auto;padding:0 22px 90px}
-  code,.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.92em}
-  code{background:rgba(77,141,255,.12);border:1px solid rgba(77,141,255,.22);border-radius:6px;padding:1px 6px}
+  .wrap{max-width:880px;margin:0 auto;padding:0 22px 90px}
+  code,.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace}
 
-  /* 顶部 */
-  .hero{padding:76px 0 44px;text-align:center}
-  .logo{
-    width:64px;height:64px;margin:0 auto 22px;border-radius:19px;
-    background:linear-gradient(135deg,#22375c,#0d1524);
-    border:1px solid rgba(122,169,255,.28);
-    display:grid;place-items:center;box-shadow:0 14px 40px rgba(0,0,0,.5);
+  /* 顶栏 + 语言切换 */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;color:#cfdcf6}
+  .brand svg{width:26px;height:26px;flex:0 0 auto}
+  .langs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+  .langs button{
+    border:0;background:transparent;color:var(--muted);font-size:13.5px;font-weight:600;
+    padding:5px 14px;border-radius:999px;cursor:pointer;font-family:inherit;
   }
-  .logo svg{width:100%;height:100%;display:block}
-  h1{font-size:34px;line-height:1.3;margin:0 0 14px;letter-spacing:.3px}
-  .sub{color:var(--muted);font-size:17px;margin:0 auto;max-width:620px}
-  .badges{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:26px 0 0}
-  .badge{
-    font-size:13.5px;color:#cfe0ff;background:rgba(77,141,255,.12);
-    border:1px solid rgba(77,141,255,.26);border-radius:999px;padding:5px 13px;
-  }
-  .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:32px 0 0}
+  .langs button.active{background:var(--accent);color:#fff}
+
+  /* 首屏 */
+  .hero{padding:52px 0 34px;text-align:center}
+  .hero h1{font-size:33px;line-height:1.35;margin:0 0 16px;letter-spacing:.3px}
+  .hero p{color:var(--muted);font-size:17.5px;max-width:620px;margin:0 auto}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px}
   .btn{
-    display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 24px;
-    border-radius:12px;border:1px solid var(--line);background:var(--surface2);
-    color:var(--text);font-size:15.5px;font-weight:600;
+    display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 24px;border-radius:12px;
+    border:1px solid var(--line);background:var(--surface2);color:var(--text);font-size:15.5px;font-weight:600;
   }
-  .btn:hover{text-decoration:none;border-color:#33456a}
-  .btn-primary{
-    background:linear-gradient(135deg,#4d8dff,#2f6fe0);border-color:transparent;
-    box-shadow:0 10px 26px rgba(77,141,255,.32);
+  .btn:hover{text-decoration:none;border-color:#3a4d74}
+  .btn-main{background:linear-gradient(135deg,#4d8dff,#2f6fe0);border-color:transparent;box-shadow:0 10px 26px rgba(77,141,255,.32)}
+
+  /* 导航 */
+  .nav{
+    display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:34px 0 0;
+  }
+  .nav a{
+    font-size:13.5px;color:#b9c9ea;background:rgba(77,141,255,.10);
+    border:1px solid rgba(77,141,255,.22);border-radius:999px;padding:5px 14px;
   }
 
-  /* 区块 */
-  section{margin-top:58px}
-  h2{font-size:23px;margin:0 0 18px;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
-  h2::before{
-    content:"";width:4px;height:20px;border-radius:2px;
-    background:linear-gradient(180deg,var(--accent),var(--accent2));
-  }
-  h3{font-size:17px;margin:26px 0 8px}
+  section{margin-top:54px}
+  h2{font-size:22px;margin:0 0 16px;display:flex;align-items:center;gap:10px;letter-spacing:.2px}
+  h2::before{content:"";width:4px;height:20px;border-radius:2px;background:linear-gradient(180deg,var(--accent),var(--cyan))}
   p{margin:0 0 14px}
-  .lead{color:#c7d4ee;font-size:16.5px}
+  .lead{color:#c8d5ee;font-size:17px}
 
-  .card{
-    background:linear-gradient(165deg,#131d31,#0d1524);
-    border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin:6px 0 4px}
+  .card{background:linear-gradient(165deg,#131d31,#0d1524);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px}
+  .card svg{width:22px;height:22px;color:var(--accent)}
+  .card h3{margin:10px 0 6px;font-size:16.5px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+
+  /* 图 1：验证码怎么来的 */
+  .diagram{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;
+    background:linear-gradient(165deg,#101a2c,#0c1322);border:1px solid var(--line);
+    border-radius:var(--radius);padding:26px 22px;margin:18px 0;
   }
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-  .card h4{margin:0 0 8px;font-size:16.5px}
-  .card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.7}
-  .ico{font-size:22px;margin-bottom:10px;display:block}
-
-  ul{margin:0 0 14px;padding-left:22px}
-  li{margin:6px 0}
-  li b{color:#dce7ff}
-
-  table{width:100%;border-collapse:collapse;margin:6px 0 16px;font-size:14.5px}
-  th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{color:#cfe0ff;font-weight:600;background:rgba(77,141,255,.07)}
-  td:first-child{color:var(--muted)}
-
-  /* 流程图 */
-  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:18px 0 8px}
-  .flow-box{
-    flex:1 1 190px;background:var(--surface);border:1px solid var(--line);
-    border-radius:13px;padding:14px 16px;font-size:14.5px;
+  .d-col{display:flex;flex-direction:column;gap:12px;flex:0 1 250px}
+  .d-box{display:flex;align-items:center;gap:11px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+  .d-box svg{width:20px;height:20px;flex:0 0 auto;color:var(--cyan)}
+  .d-box b{display:block;font-size:14.5px;line-height:1.4}
+  .d-box span{color:var(--muted);font-size:12.5px}
+  .d-arrow{color:#54688f;font-size:22px;line-height:1}
+  .d-mid{
+    flex:0 0 auto;text-align:center;padding:14px 16px;border-radius:14px;
+    background:rgba(77,141,255,.12);border:1px dashed rgba(77,141,255,.45);font-size:13.5px;color:#bcd2ff;
   }
-  .flow-box .t{font-weight:600;color:#dce7ff;margin-bottom:4px}
-  .flow-box .d{color:var(--muted);font-size:13.5px;line-height:1.6}
-  .flow-arrow{display:grid;place-items:center;color:#4a5a7a;font-size:19px;padding:0 2px}
+  .d-out{flex:0 1 210px;text-align:center}
+  .code-chip{
+    font-family:ui-monospace,Consolas,monospace;font-size:30px;letter-spacing:4px;font-weight:700;
+    color:#eaf1ff;background:rgba(77,141,255,.14);border:1px solid rgba(77,141,255,.38);
+    border-radius:13px;padding:12px 8px;
+  }
+  .d-out .cap{color:var(--muted);font-size:12.5px;margin-top:8px}
+
+  /* 图 2：对比 */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  .cmp{position:relative;border-radius:var(--radius);padding:20px 22px;border:1px solid var(--line);background:linear-gradient(165deg,#131d31,#0d1524)}
+  .cmp-bad{border-color:rgba(248,113,113,.34)}
+  .cmp-good{border-color:rgba(52,211,153,.34)}
+  .cmp-head{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15.5px;margin-bottom:8px}
+  .cmp-head svg{width:19px;height:19px;flex:0 0 auto}
+  .cmp-bad .cmp-head{color:#fca5a5}
+  .cmp-good .cmp-head{color:#6ee7b7}
+  .cmp p{margin:0;color:var(--muted);font-size:14.5px}
+  .cmp-mark{position:absolute;top:14px;right:16px;font-size:17px;font-weight:700;opacity:.75}
+  .cmp-bad .cmp-mark{color:var(--bad)}
+  .cmp-good .cmp-mark{color:var(--good)}
+
+  /* 图 3：三步搬运 */
+  .moves{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap;margin:18px 0}
+  .mv{flex:1 1 200px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .mv .no{
+    width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;
+    background:rgba(77,141,255,.16);border:1px solid rgba(77,141,255,.36);color:#a8c6ff;margin-bottom:10px;
+  }
+  .mv .t{font-weight:600;font-size:15px;margin-bottom:5px}
+  .mv .d{color:var(--muted);font-size:13.5px;line-height:1.65}
+  .mv-arrow{align-self:center;color:#54688f;font-size:20px}
+
+  .qr{display:inline-grid;grid-template-columns:repeat(7,6px);gap:2px;margin-left:8px;vertical-align:middle}
+  .qr i{width:6px;height:6px;border-radius:1px;background:#2b3a55}
+  .qr i.on{background:#8fb6ff}
+
+  /* 图 4：两把锁 */
+  .locks{background:linear-gradient(165deg,#101a2c,#0c1322);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:18px 0}
+  .lock-outer{border:1px dashed rgba(77,141,255,.45);border-radius:14px;padding:16px 18px;background:rgba(77,141,255,.06)}
+  .lock-inner{margin-top:14px;border:1px dashed rgba(34,211,238,.45);border-radius:12px;padding:14px 16px;background:rgba(34,211,238,.07)}
+  .lock-t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+  .lock-t svg{width:17px;height:17px;flex:0 0 auto;color:var(--cyan)}
+  .lock-d{color:var(--muted);font-size:13.5px;margin:3px 0 0}
 
   /* 步骤 */
-  .steps{counter-reset:s;list-style:none;padding:0;margin:0}
-  .steps li{
-    counter-increment:s;position:relative;padding:0 0 4px 46px;margin:0 0 18px;
-  }
+  .steps{counter-reset:s;list-style:none;padding:0;margin:8px 0 0}
+  .steps li{counter-increment:s;position:relative;padding-left:48px;margin-bottom:18px}
   .steps li::before{
-    content:counter(s);position:absolute;left:0;top:1px;
-    width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    content:counter(s);position:absolute;left:0;top:0;width:31px;height:31px;border-radius:50%;
+    display:grid;place-items:center;font-size:14px;font-weight:700;color:#a8c6ff;
     background:rgba(77,141,255,.14);border:1px solid rgba(77,141,255,.34);
-    color:#9dc0ff;font-size:14px;font-weight:700;
   }
-  .steps .st{font-weight:600;color:#dce7ff}
-  .steps .sd{color:var(--muted);font-size:14.5px}
+  .steps b{display:block;font-size:16px;margin-bottom:3px}
+  .steps span{color:var(--muted);font-size:14.5px}
 
-  .note{
-    border-left:3px solid var(--accent);background:rgba(77,141,255,.08);
-    border-radius:0 10px 10px 0;padding:13px 17px;margin:16px 0;font-size:14.5px;color:#cfdcf6;
-  }
-  .note.warn{border-left-color:var(--warn);background:rgba(245,158,11,.09);color:#f4dcb6}
-  .note.danger{border-left-color:var(--danger);background:rgba(224,49,49,.09);color:#f6c9c9}
-  .note b{color:#fff}
+  .note{border-left:3px solid var(--accent);background:rgba(77,141,255,.08);border-radius:0 10px 10px 0;padding:13px 18px;margin:16px 0;font-size:14.5px;color:#cfdcf6}
+  .note.warn{border-left-color:#f59e0b;background:rgba(245,158,11,.09);color:#f5ddb8}
 
-  details{
-    background:var(--surface);border:1px solid var(--line);border-radius:12px;
-    padding:13px 17px;margin:10px 0;
-  }
+  .warns{list-style:none;padding:0;margin:8px 0 0}
+  .warns li{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .warns li:last-child{border-bottom:0}
+  .warns svg{width:20px;height:20px;flex:0 0 auto;color:#f59e0b;margin-top:5px}
+  .warns b{display:block;font-size:15.5px}
+  .warns span{color:var(--muted);font-size:14.5px}
+
+  details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 18px;margin:10px 0}
   details summary{cursor:pointer;font-weight:600;font-size:15px;color:#dce7ff;list-style:none}
   details summary::-webkit-details-marker{display:none}
   details summary::before{content:"＋ ";color:var(--accent)}
   details[open] summary::before{content:"－ "}
   details p{margin:10px 0 0;color:var(--muted);font-size:14.5px}
 
-  footer{
-    margin-top:64px;padding-top:26px;border-top:1px solid var(--line);
-    color:#6d7c9b;font-size:13.5px;text-align:center;line-height:1.8;
-  }
-  @media (max-width:640px){
-    body{font-size:15px}
-    h1{font-size:26px}
-    .hero{padding:52px 0 30px}
-    .flow-arrow{transform:rotate(90deg);flex:0 0 100%;height:14px}
+  footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:#6f7e9d;font-size:13.5px;text-align:center}
+
+  @media (max-width:680px){
+    body{font-size:15.5px}
+    .hero h1{font-size:25px}
+    .hero{padding:36px 0 26px}
+    .compare{grid-template-columns:1fr}
+    .d-arrow{transform:rotate(90deg);width:100%;text-align:center}
+    .diagram{gap:10px;padding:20px 16px}
+    .code-chip{font-size:26px}
+    .mv-arrow{transform:rotate(90deg);width:100%;text-align:center}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
 
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="11.2" fill="none" stroke="currentColor" stroke-width="4.4"></circle><path d="M20 20V12.6M20 20h6.2" fill="none" stroke="#7aa9ff" stroke-width="4.4" stroke-linecap="round"></path></svg>
+      <span data-i18n="身份验证器">身份验证器</span>
+    </div>
+    <div class="langs">
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </div>
+
   <header class="hero">
-    <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="11.2" fill="none" stroke="#ffffff" stroke-width="4.4"></circle><path d="M20 20V12.6M20 20h6.2" fill="none" stroke="#7aa9ff" stroke-width="4.4" stroke-linecap="round"></path></svg></div>
-    <h1>身份验证器 · 本地 TOTP</h1>
-    <p class="sub">一个 HTML 文件的两步验证器：密钥只以密文留在你自己的浏览器里，没有账号、没有云端、没有一个外部请求。</p>
-    <div class="badges">
-      <span class="badge">单文件 · 可离线</span>
-      <span class="badge">AES-256-GCM 本地加密</span>
-      <span class="badge">扫码搬运 · 不经过服务器</span>
-      <span class="badge">附带密码本</span>
-      <span class="badge">中 / 繁 / EN / 日 / 한</span>
-    </div>
+    <h1 data-i18n="一个文件，管好你的动态验证码">一个文件，管好你的动态验证码</h1>
+    <p data-i18n="不用安装，也不上传到任何网站。打开它，就能拿到每 30 秒变一次的 6 位数字。">不用安装，也不上传到任何网站。打开它，就能拿到每 30 秒变一次的 6 位数字。</p>
     <div class="cta">
-      <a class="btn btn-primary" href="./index.html">打开验证器 →</a>
-      <a class="btn" href="#security">先看安全边界</a>
+      <a class="btn btn-main" href="./index.html" data-i18n="打开验证器">打开验证器</a>
+      <a class="btn" href="#how" data-i18n="它是怎么工作的">它是怎么工作的</a>
     </div>
+    <nav class="nav">
+      <a href="#how" data-i18n="原理">原理</a>
+      <a href="#where" data-i18n="存在哪">存在哪</a>
+      <a href="#move" data-i18n="怎么备份">怎么备份</a>
+      <a href="#start" data-i18n="开始使用">开始使用</a>
+    </nav>
   </header>
 
-  <section id="what">
-    <h2>它解决什么问题</h2>
-    <p class="lead">两步验证（2FA）已经是标配，但密钥放在哪里一直是个两难：手机 App 换机要重新录入，云端密码管理器等于把命门交给第三方。</p>
-    <p>这个工具换了个思路 —— <b>把验证器做成一个网页文件</b>。它不需要安装、不联网、不留后端，密钥用你的主密码派生出的密钥加密后，只存在当前浏览器的 <span class="mono">localStorage</span> 里。服务器（如果有）只做一件事：把页面发给你。</p>
+  <section>
     <div class="cards">
       <div class="card">
-        <span class="ico">🔐</span>
-        <h4>密钥不出本机</h4>
-        <p>主密码经 PBKDF2-SHA256（21 万次）派生密钥，再用 AES-256-GCM 加密。密码错了，密文就是解不开。</p>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="4.4" width="17.6" height="12.4" rx="2"></rect><path d="M8.6 20.2h6.8M12 16.8v3.4"></path></svg>
+        <h3 data-i18n="不用装软件">不用装软件</h3>
+        <p data-i18n="它就是一个网页文件，双击用浏览器打开就能用。">它就是一个网页文件，双击用浏览器打开就能用。</p>
       </div>
       <div class="card">
-        <span class="ico">📄</span>
-        <h4>一个文件就是全部</h4>
-        <p>二维码生成/识别的库都内嵌在 HTML 里，拷到 U 盘、发给自己都能用，断网照样出验证码。</p>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 8.4a9 9 0 0 1 16.8 0"></path><path d="M6.8 12.2a5.6 5.6 0 0 1 10.4 0"></path><path d="M9.8 15.9a2.4 2.4 0 0 1 4.4 0"></path><circle cx="12" cy="19.4" r="1.2" fill="currentColor" stroke="none"></circle></svg>
+        <h3 data-i18n="断网也能用">断网也能用</h3>
+        <p data-i18n="验证码在本机自己算，网络断了照样出数字。">验证码在本机自己算，网络断了照样出数字。</p>
       </div>
       <div class="card">
-        <span class="ico">📱</span>
-        <h4>搬运过程是密文</h4>
-        <p>电脑上录入整理，手机上扫码带走一份，全程只传密文和一次性同步密码，服务器看不到明文。</p>
-      </div>
-      <div class="card">
-        <span class="ico">🗂️</span>
-        <h4>顺带管密码</h4>
-        <p>内置密码本，用独立专用密码再加密一层；存完整密码，或只存 <span class="mono">z***9</span> 这种提示词。</p>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.4" y="10.4" width="15.2" height="10" rx="2.4"></rect><path d="M8.2 10.4V7.5a3.8 3.8 0 0 1 7.6 0v2.9"></path><circle cx="12" cy="15.4" r="1.3" fill="currentColor" stroke="none"></circle></svg>
+        <h3 data-i18n="不上传密钥">不上传密钥</h3>
+        <p data-i18n="没有任何服务器收到你的那串密钥，页面里也没有外来的代码。">没有任何服务器收到你的那串密钥，页面里也没有外来的代码。</p>
       </div>
     </div>
   </section>
 
-  <section id="security">
-    <h2>安全边界：它保护什么，不保护什么</h2>
-    <div class="flow">
-      <div class="flow-box">
-        <div class="t">① 你输入主密码</div>
-        <div class="d">PBKDF2-SHA256 · 21 万次 · 16 字节随机盐</div>
+  <section id="how">
+    <h2 data-i18n="验证码是怎么算出来的">验证码是怎么算出来的</h2>
+    <p class="lead" data-i18n="注册某个网站时，网站会给你一串种子（一段字母和数字）。之后每次登录，网站和你各自用同一套算法、同一串种子、同一个时间各算一遍。算出的 6 位数字一样，就说明你确实是账号的主人。">注册某个网站时，网站会给你一串种子（一段字母和数字）。之后每次登录，网站和你各自用同一套算法、同一串种子、同一个时间各算一遍。算出的 6 位数字一样，就说明你确实是账号的主人。</p>
+
+    <div class="diagram">
+      <div class="d-col">
+        <div class="d-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.4" cy="8.6" r="3.6"></circle><path d="M3.4 20.2c0-3.2 2.2-5.2 5-5.2s5 2 5 5.2"></path><path d="M16.4 10.2h4.2M18.5 8.1v4.2"></path></svg>
+          <div><b data-i18n="种子">种子</b><span data-i18n="网站给你的那串">网站给你的那串</span></div>
+        </div>
+        <div class="d-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"></circle><path d="M12 7.4V12l3.2 2"></path></svg>
+          <div><b data-i18n="现在的时间">现在的时间</b><span data-i18n="两边要对准">两边要对准</span></div>
+        </div>
       </div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-box">
-        <div class="t">② 派生 AES-256-GCM 密钥</div>
-        <div class="d">密钥只在内存里，密码本身不会被保存</div>
-      </div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-box">
-        <div class="t">③ 密文写入本机</div>
-        <div class="d">验证码密钥与密码本密文都只存在 localStorage</div>
+      <div class="d-arrow" aria-hidden="true">→</div>
+      <div class="d-mid" data-i18n="同一套算法">同一套算法</div>
+      <div class="d-arrow" aria-hidden="true">→</div>
+      <div class="d-out">
+        <div class="code-chip">123 456</div>
+        <div class="cap" data-i18n="6 位数字">6 位数字</div>
       </div>
     </div>
-    <p><b>它能做到的：</b>数据以密文形式落盘，别人拿到那些字符也读不出密钥；不小心发错文件、被人翻到浏览器存储，都不会直接泄露。</p>
-    <p><b>它做不到的：</b></p>
-    <ul>
-      <li><b>不能防住"已经解锁的页面"</b>：解锁期间页面里是明文，公共电脑用完请点「锁定」。</li>
-      <li><b>没有找回途径</b>：忘记主密码，数据就解不开了。唯一留底方式是先下载一份加密备份。</li>
-      <li><b>为了免重复输密码</b>，解锁后会把存档密钥留在本机会话里，锁定或清空即删除。安全边界是你的设备与浏览器。</li>
-      <li><b>明文导出很危险</b>：那是全部密钥的原文，别放网盘、别发聊天。</li>
-    </ul>
-    <div class="note warn"><b>直接说清取舍：</b>这是"自己保管、自己负责"的工具。它不提供账号找回、云端备份或客服兜底；两台设备各存一份，才是它设计的正常用法。</div>
+
+    <div class="note" data-i18n="因为每 30 秒换一次，被人瞄到也很快作废。">因为每 30 秒换一次，被人瞄到也很快作废。</div>
+  </section>
+
+  <section id="where">
+    <h2 data-i18n="你的种子存在哪里">你的种子存在哪里</h2>
+    <div class="compare">
+      <div class="cmp cmp-bad">
+        <div class="cmp-mark" aria-hidden="true">✕</div>
+        <div class="cmp-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 18.4h10.2a3.8 3.8 0 0 0 .5-7.6 5.4 5.4 0 0 0-10.3-1.2 3.9 3.9 0 0 0-.4 8.8z"></path><path d="M3.4 3.4l17.2 17.2"></path></svg>
+          <span data-i18n="普通在线工具">普通在线工具</span>
+        </div>
+        <p data-i18n="会把种子传到别人的服务器上，服务方能看到它。">会把种子传到别人的服务器上，服务方能看到它。</p>
+      </div>
+      <div class="cmp cmp-good">
+        <div class="cmp-mark" aria-hidden="true">✓</div>
+        <div class="cmp-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.4" y="10.4" width="15.2" height="10" rx="2.4"></rect><path d="M8.2 10.4V7.5a3.8 3.8 0 0 1 7.6 0v2.9"></path></svg>
+          <span data-i18n="这个工具">这个工具</span>
+        </div>
+        <p data-i18n="种子只留在你自己的浏览器里，而且是加密后的乱码。">种子只留在你自己的浏览器里，而且是加密后的乱码。</p>
+      </div>
+    </div>
+    <p data-i18n="你的密码本身不会被保存。所以连这个工具自己也打不开你的数据，只有记得密码的你才能打开。">你的密码本身不会被保存。所以连这个工具自己也打不开你的数据，只有记得密码的你才能打开。</p>
+  </section>
+
+  <section id="move">
+    <h2 data-i18n="换手机怎么把数据带过去">换手机怎么把数据带过去</h2>
+    <div class="moves">
+      <div class="mv">
+        <div class="no">1</div>
+        <div class="t" data-i18n="电脑上点「同步」">电脑上点「同步」</div>
+        <div class="d" data-i18n="勾选要带走的条目，屏幕上会出现一个二维码和 8 位数字。">勾选要带走的条目，屏幕上会出现一个二维码和 8 位数字。</div>
+        <span class="qr" aria-hidden="true"><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i></span>
+      </div>
+      <div class="mv-arrow" aria-hidden="true">→</div>
+      <div class="mv">
+        <div class="no">2</div>
+        <div class="t" data-i18n="手机扫码打开同一个网页">手机扫码打开同一个网页</div>
+        <div class="d" data-i18n="把 8 位数字输进去，就能解开那份数据。">把 8 位数字输进去，就能解开那份数据。</div>
+      </div>
+      <div class="mv-arrow" aria-hidden="true">→</div>
+      <div class="mv">
+        <div class="no">3</div>
+        <div class="t" data-i18n="导入后两台各有一份">导入后两台各有一份</div>
+        <div class="d" data-i18n="以后电脑上的数据丢了，手机里还有一份。">以后电脑上的数据丢了，手机里还有一份。</div>
+      </div>
+    </div>
+    <div class="note" data-i18n="8 位数字就像快递取件码：二维码是包裹，取件码要另外告诉对方。只拿到包裹，没有取件码也打不开。">8 位数字就像快递取件码：二维码是包裹，取件码要另外告诉对方。只拿到包裹，没有取件码也打不开。</div>
+  </section>
+
+  <section>
+    <h2 data-i18n="密码本多加一把锁">密码本多加一把锁</h2>
+    <p data-i18n="除了验证码，它还能帮你记网站密码。这些记录多上一把独立的锁，要再输一次专用密码才能看。">除了验证码，它还能帮你记网站密码。这些记录多上一把独立的锁，要再输一次专用密码才能看。</p>
+    <div class="locks">
+      <div class="lock-outer">
+        <div class="lock-t">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.4" y="10.4" width="15.2" height="10" rx="2.4"></rect><path d="M8.2 10.4V7.5a3.8 3.8 0 0 1 7.6 0v2.9"></path></svg>
+          <span data-i18n="主密码">主密码</span>
+        </div>
+        <p class="lock-d" data-i18n="管的：6 位验证码">管的：6 位验证码</p>
+        <div class="lock-inner">
+          <div class="lock-t">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.4" y="10.4" width="15.2" height="10" rx="2.4"></rect><path d="M8.2 10.4V7.5a3.8 3.8 0 0 1 7.6 0v2.9"></path></svg>
+            <span data-i18n="密码本专用密码">密码本专用密码</span>
+          </div>
+          <p class="lock-d" data-i18n="管的：网站账号和密码">管的：网站账号和密码</p>
+        </div>
+      </div>
+    </div>
+    <p data-i18n="所以别人就算知道你的主密码，也看不到密码本里的内容。">所以别人就算知道你的主密码，也看不到密码本里的内容。</p>
   </section>
 
   <section id="start">
-    <h2>五分钟上手</h2>
+    <h2 data-i18n="三步就能用起来">三步就能用起来</h2>
     <ol class="steps">
-      <li>
-        <div class="st">打开页面，设置主密码</div>
-        <div class="sd">至少 8 位，建议只记在脑子里。密码提示可选，会明文显示在锁屏上，别写敏感内容。</div>
-      </li>
-      <li>
-        <div class="st">添加第一个账户</div>
-        <div class="sd">点「＋ 添加账户」，三种方式任选：粘贴站点给的 <span class="mono">otpauth://</span> 链接；直接填 Base32 密钥；上传二维码截图（也可以把截图拖进窗口或按 Ctrl+V 粘贴）。</div>
-      </li>
-      <li>
-        <div class="st">核对实时预览</div>
-        <div class="sd">弹窗里有「实时预览」，显示出的 6 位数字应和手机上的一致，说明密钥填对了。</div>
-      </li>
-      <li>
-        <div class="st">日常使用</div>
-        <div class="sd">卡片可折叠、可遮挡、可置顶、可拖动排序，点验证码即复制。顶栏圆环是剩余刷新秒数。</div>
-      </li>
-      <li>
-        <div class="st">把数据备份到手机</div>
-        <div class="sd">见下一节。这一步别跳过 —— 浏览器数据是会被清掉的。</div>
-      </li>
+      <li><b data-i18n="设一个主密码">设一个主密码</b><span data-i18n="至少 8 位，自己记住。忘记了没有找回。">至少 8 位，自己记住。忘记了没有找回。</span></li>
+      <li><b data-i18n="添加你的第一个账户">添加你的第一个账户</b><span data-i18n="扫网站给的二维码，或者把那串种子粘进去。">扫网站给的二维码，或者把那串种子粘进去。</span></li>
+      <li><b data-i18n="带一份到手机（强烈建议）">带一份到手机（强烈建议）</b><span data-i18n="点「同步」，几秒钟就能在手机上留一份副本。">点「同步」，几秒钟就能在手机上留一份副本。</span></li>
     </ol>
-  </section>
-
-  <section id="sync">
-    <h2>跨设备搬运（顺带就是备份）</h2>
-    <p>"同步"不是云同步，而是把本机密文打包成一段<b>一次性加密串</b>或二维码，由你自己搬到另一台设备上导入合并。</p>
-    <div class="flow">
-      <div class="flow-box">
-        <div class="t">电脑：勾选条目</div>
-        <div class="d">生成 8 位同步密码（每次随机）→ 加密成 TOTP1.… 密文</div>
-      </div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-box">
-        <div class="t">手机：扫码 / 粘贴</div>
-        <div class="d">输入同一串同步密码 → 解密 → 合并导入（重复项自动跳过）</div>
-      </div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-box">
-        <div class="t">两端各存一份</div>
-        <div class="d">主密码与同步密码无关，谁的密码都不会进密文</div>
-      </div>
+    <div class="cta" style="justify-content:flex-start;margin-top:24px">
+      <a class="btn btn-main" href="./index.html" data-i18n="打开验证器">打开验证器</a>
     </div>
-    <div class="note"><b>为什么要两个密码？</b>主密码只负责"打开本机存档"，永远不离开设备；同步密码只负责"这一趟搬运"，用完即弃。所以密文被别人拿到，也不会泄漏你的主密码。</div>
-    <div class="note danger"><b>务必这样做：</b>同步密码走另一个渠道（口头、当面、另一条消息）；加密串和密码不要发在同一个聊天里；同步完成后删掉相关聊天记录与截图。</div>
-    <p>条目太多、二维码太密扫不出来时，直接「复制加密串」用聊天工具发过去（密码另发），在手机上粘贴导入即可。同一套机制还能传一段文字（文本传递）。</p>
   </section>
 
-  <section id="book">
-    <h2>密码本：再上一把锁</h2>
-    <p>验证码和密码本共用一份存档，但密码本额外用<b>专用密码</b>独立加密一层。也就是说：光有主密码也打不开密码本，每次进入都要再验证一次。</p>
-    <ul>
-      <li>条目字段：网站名、用户名、密码（或提示词）、网址、备注、图标、置顶。</li>
-      <li>密码栏默认毛玻璃遮挡，点右侧眼睛才显示；点一下即复制。</li>
-      <li>密码框不限长度、不限字符，中文、空格、emoji 都能存 —— 存 <span class="mono">z***9</span> 这种提示词也完全合法。</li>
-      <li>忘记专用密码只能清空密码本重设（验证码账户不受影响），所以它同样"没有找回"。</li>
+  <section>
+    <h2 data-i18n="用之前，先记住三件事">用之前，先记住三件事</h2>
+    <ul class="warns">
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 3.9L2.7 17.2A2 2 0 0 0 4.4 20.2h15.2a2 2 0 0 0 1.7-3L13.6 3.9a2 2 0 0 0-3.2 0z"></path><path d="M12 9.2v4.2"></path><circle cx="12" cy="16.8" r="1" fill="currentColor" stroke="none"></circle></svg>
+        <div><b data-i18n="忘记主密码就打不开">忘记主密码就打不开</b><span data-i18n="工具没有你的密码，谁也没法帮你找回。可以在清空前先下载一份加密备份留着。">工具没有你的密码，谁也没法帮你找回。可以在清空前先下载一份加密备份留着。</span></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 5.6h17.2l-6.8 7.6v5.6l-3.6 2v-7.6z"></path></svg>
+        <div><b data-i18n="清掉浏览器数据，这份数据就没了">清掉浏览器数据，这份数据就没了</b><span data-i18n="这就是为什么建议保持两台设备各有一份。">这就是为什么建议保持两台设备各有一份。</span></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1.9 12S5.9 5.2 12 5.2 22.1 12 22.1 12 18.1 18.8 12 18.8 1.9 12 1.9 12z"></path><circle cx="12" cy="12" r="2.9"></circle></svg>
+        <div><b data-i18n="公用电脑上用完请点「锁定」">公用电脑上用完请点「锁定」</b><span data-i18n="解锁状态下页面里是明文。">解锁状态下页面里是明文。</span></div>
+      </li>
     </ul>
   </section>
 
-  <section id="compare">
-    <h2>和常见做法比</h2>
-    <table>
-      <tr><th>做法</th><th>换来什么</th><th>代价</th></tr>
-      <tr><td>手机 App</td><td>离线、成熟</td><td>换机要重新录入；桌面录入很痛苦</td></tr>
-      <tr><td>云端密码管理器</td><td>自动同步、能找回</td><td>密钥在别人服务器上，账号被盗=全丢</td></tr>
-      <tr><td>CDN 在线工具</td><td>打开即用</td><td>断网不可用，第三方脚本看得见你的密钥</td></tr>
-      <tr><td><b>本工具</b></td><td>单文件、离线、无第三方请求、扫码搬运不过服务器、桌面录入顺手</td><td>数据只在本机浏览器，需要你自己保持两份；忘记密码无法找回</td></tr>
-    </table>
+  <section>
+    <h2 data-i18n="常见问题">常见问题</h2>
+    <details>
+      <summary data-i18n="它会联网吗？">它会联网吗？</summary>
+      <p data-i18n="不会。页面里没有外部脚本、统计或字体，断网也能用。">不会。页面里没有外部脚本、统计或字体，断网也能用。</p>
+    </details>
+    <details>
+      <summary data-i18n="换电脑要重新录入吗？">换电脑要重新录入吗？</summary>
+      <p data-i18n="不用。新设备打开同一页面，用「同步」把数据搬过去就行。">不用。新设备打开同一页面，用「同步」把数据搬过去就行。</p>
+    </details>
+    <details>
+      <summary data-i18n="能替代手机上的验证器吗？">能替代手机上的验证器吗？</summary>
+      <p data-i18n="可以。两边可以同时用同一个账号，算出来的数字是一样的。">可以。两边可以同时用同一个账号，算出来的数字是一样的。</p>
+    </details>
+    <details>
+      <summary data-i18n="忘了密码怎么办？">忘了密码怎么办？</summary>
+      <p data-i18n="只能清空重来。所以请务必在两台设备上各留一份。">只能清空重来。所以请务必在两台设备上各留一份。</p>
+    </details>
   </section>
 
-  <section id="faq">
-    <h2>常见问题</h2>
-    <details><summary>清浏览器数据 / 换电脑，数据还在吗？</summary><p>不在。数据只存在于当前浏览器，这是"没有云端"的直接代价。请至少让两台设备各有一份，并定期同步一次。</p></details>
-    <details><summary>忘记主密码怎么办？</summary><p>没有任何办法解密。可行做法只有在清空之前先下载那份加密备份（它不含密码本身），日后想起主密码仍可导入恢复。</p></details>
-    <details><summary>验证码一直提示错误？</summary><p>多半是本机时间不准。TOTP 依赖系统时间，把两台设备都设成"自动校准时间"。</p></details>
-    <details><summary>摄像头/剪贴板用不了？</summary><p>摄像头需要 HTTPS 页面并授权；用 <span class="mono">file://</span> 打开本地文件时摄像头不可用，剪贴板也可能被拒。手动粘贴永远可用。</p></details>
-    <details><summary>导入会不会覆盖我已有的数据？</summary><p>不会。导入是合并模式：验证码按密钥去重，密码条目按"网站+用户名"去重，重复的自动跳过。</p></details>
-    <details><summary>能同步到几台设备？</summary><p>没有数量限制，但每台设备都是独立存档，需要各自导入一次；没有"自动推送"。</p></details>
-    <details><summary>它会把我的数据传到哪里吗？</summary><p>不会。页面没有任何外链脚本、统计或字体请求，所有功能都在本地完成；翻一下源码就能确认。</p></details>
-  </section>
-
-  <section id="end">
-    <h2>开始之前，请记住三句话</h2>
-    <div class="card">
-      <p style="margin:0 0 10px">1. <b>主密码不出本机</b>，同步密码只管这一趟。</p>
-      <p style="margin:0 0 10px">2. <b>两台设备各存一份</b>，才算真的备份。</p>
-      <p style="margin:0">3. <b>密码与密文分渠道走</b>，用完即删。</p>
-    </div>
-    <div class="cta" style="justify-content:flex-start;margin-top:26px">
-      <a class="btn btn-primary" href="./index.html">打开验证器 →</a>
-    </div>
-  </section>
-
-  <footer>
-    身份验证器 · 本地 TOTP · 单文件离线验证器<br>
-    本页与验证器均为纯静态页面，不加载任何外部资源。
-  </footer>
-
+  <footer data-i18n="本页和验证器都是纯网页文件，不加载任何外部资源。">本页和验证器都是纯网页文件，不加载任何外部资源。</footer>
 </div>
+
+<script>
+(function () {
+  /* 中文原文写在 data-i18n 里，这里只放英文对照；缺词时回落到中文，不会出现空白 */
+  var EN = {
+    "身份验证器": "Authenticator",
+    "一个文件，管好你的动态验证码": "One file. All your 6-digit codes.",
+    "不用安装，也不上传到任何网站。打开它，就能拿到每 30 秒变一次的 6 位数字。": "No install, no upload. Open it and get the 6-digit code that changes every 30 seconds.",
+    "打开验证器": "Open the authenticator",
+    "它是怎么工作的": "How it works",
+    "原理": "How",
+    "存在哪": "Storage",
+    "怎么备份": "Backup",
+    "开始使用": "Start",
+    "不用装软件": "No install",
+    "它就是一个网页文件，双击用浏览器打开就能用。": "It is just a web page. Double-click it and your browser opens it.",
+    "断网也能用": "Works offline",
+    "验证码在本机自己算，网络断了照样出数字。": "Codes are computed on your device, so no network is needed.",
+    "不上传密钥": "Nothing is uploaded",
+    "没有任何服务器收到你的那串密钥，页面里也没有外来的代码。": "No server ever receives your key, and the page loads no outside code.",
+    "验证码是怎么算出来的": "Where the 6 digits come from",
+    "注册某个网站时，网站会给你一串种子（一段字母和数字）。之后每次登录，网站和你各自用同一套算法、同一串种子、同一个时间各算一遍。算出的 6 位数字一样，就说明你确实是账号的主人。": "When you turn on two-step login, the site gives you a seed (a short string of letters and digits). At sign-in, the site and your device each run the same recipe on that seed and the current time. If both get the same 6 digits, you are proven to be the account owner.",
+    "种子": "Seed",
+    "网站给你的那串": "the string the site gave you",
+    "现在的时间": "The current time",
+    "两边要对准": "both sides must agree",
+    "同一套算法": "Same recipe",
+    "6 位数字": "6 digits",
+    "因为每 30 秒换一次，被人瞄到也很快作废。": "It changes every 30 seconds, so a glimpsed code goes stale almost immediately.",
+    "你的种子存在哪里": "Where your seed lives",
+    "普通在线工具": "Typical online tool",
+    "会把种子传到别人的服务器上，服务方能看到它。": "Uploads the seed to someone else's server, where the operator can read it.",
+    "这个工具": "This tool",
+    "种子只留在你自己的浏览器里，而且是加密后的乱码。": "The seed never leaves your browser, and it is stored as scrambled text.",
+    "你的密码本身不会被保存。所以连这个工具自己也打不开你的数据，只有记得密码的你才能打开。": "Your password itself is never stored. Even this tool cannot open your data without you typing it in.",
+    "换手机怎么把数据带过去": "Moving your data to a new phone",
+    "电脑上点「同步」": "Click Sync on the computer",
+    "勾选要带走的条目，屏幕上会出现一个二维码和 8 位数字。": "Tick the entries to take along. A QR code and 8 digits appear on screen.",
+    "手机扫码打开同一个网页": "Scan it with the phone",
+    "把 8 位数字输进去，就能解开那份数据。": "Enter the 8 digits there and the data unlocks.",
+    "导入后两台各有一份": "Now both devices hold a copy",
+    "以后电脑上的数据丢了，手机里还有一份。": "If the computer is lost, the phone still has everything.",
+    "8 位数字就像快递取件码：二维码是包裹，取件码要另外告诉对方。只拿到包裹，没有取件码也打不开。": "The 8 digits are like a parcel locker PIN: the QR code is the parcel, and the PIN travels separately. A parcel alone cannot be opened.",
+    "密码本多加一把锁": "The password book adds a second lock",
+    "除了验证码，它还能帮你记网站密码。这些记录多上一把独立的锁，要再输一次专用密码才能看。": "Besides codes, it stores website passwords. Those entries sit behind their own lock and need a separate password each time.",
+    "所以别人就算知道你的主密码，也看不到密码本里的内容。": "So even someone who knows your main password cannot read the password book.",
+    "主密码": "Main password",
+    "管的：6 位验证码": "controls: your 6-digit codes",
+    "密码本专用密码": "Password-book password",
+    "管的：网站账号和密码": "controls: website logins and passwords",
+    "三步就能用起来": "Three steps to start",
+    "设一个主密码": "Set a main password",
+    "至少 8 位，自己记住。忘记了没有找回。": "At least 8 characters, kept in your head. There is no recovery.",
+    "添加你的第一个账户": "Add your first account",
+    "扫网站给的二维码，或者把那串种子粘进去。": "Scan the site's QR code, or paste the seed string.",
+    "带一份到手机（强烈建议）": "Copy it to your phone (strongly advised)",
+    "点「同步」，几秒钟就能在手机上留一份副本。": "Hit Sync and the phone gets its own copy in seconds.",
+    "用之前，先记住三件事": "Three things to know first",
+    "忘记主密码就打不开": "Forget the main password and it stays locked",
+    "工具没有你的密码，谁也没法帮你找回。可以在清空前先下载一份加密备份留着。": "The tool never learns your password, so nobody can recover it. Download an encrypted backup before wiping anything.",
+    "清掉浏览器数据，这份数据就没了": "Clearing browser data deletes your copy",
+    "这就是为什么建议保持两台设备各有一份。": "That is why you should keep one copy on each of two devices.",
+    "公用电脑上用完请点「锁定」": "Lock it when you finish on a shared computer",
+    "解锁状态下页面里是明文。": "While unlocked, the page shows everything in plain text.",
+    "常见问题": "Common questions",
+    "它会联网吗？": "Does it connect to the internet?",
+    "不会。页面里没有外部脚本、统计或字体，断网也能用。": "No. There are no outside scripts, trackers or fonts, and it works offline.",
+    "换电脑要重新录入吗？": "Do I have to re-enter everything on a new computer?",
+    "不用。新设备打开同一页面，用「同步」把数据搬过去就行。": "No. Open the same page on the new device and use Sync to carry the data over.",
+    "能替代手机上的验证器吗？": "Can it replace the authenticator app on my phone?",
+    "可以。两边可以同时用同一个账号，算出来的数字是一样的。": "Yes. Both can serve the same account at the same time; they compute identical digits.",
+    "忘了密码怎么办？": "What if I forget the password?",
+    "只能清空重来。所以请务必在两台设备上各留一份。": "The only way is to start over, which is why you keep a copy on two devices.",
+    "本页和验证器都是纯网页文件，不加载任何外部资源。": "This page and the app are plain files and load nothing from outside."
+  };
+  var TITLE_ZH = '身份验证器 · 本地 TOTP · 使用说明';
+  var TITLE_EN = 'Authenticator · Local TOTP · Guide';
+  var lang = 'zh';
+
+  function apply() {
+    var isEn = lang === 'en';
+    document.documentElement.lang = isEn ? 'en' : 'zh-CN';
+    document.title = isEn ? TITLE_EN : TITLE_ZH;
+    var els = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < els.length; i++) {
+      var k = els[i].getAttribute('data-i18n');
+      els[i].textContent = (isEn && EN[k]) ? EN[k] : k;
+    }
+    var btns = document.querySelectorAll('[data-lang]');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].className = btns[j].getAttribute('data-lang') === lang ? 'active' : '';
+    }
+  }
+  function initialLang() {
+    try {
+      var saved = localStorage.getItem('ga.guide.lang');
+      if (saved === 'zh' || saved === 'en') return saved;
+    } catch (e) {}
+    return /^zh\b/i.test(navigator.language || '') || /-hans/i.test(navigator.language || '') ? 'zh' : 'en';
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    while (el && el !== document.body) {
+      if (el.getAttribute && el.getAttribute('data-lang')) {
+        lang = el.getAttribute('data-lang');
+        try { localStorage.setItem('ga.guide.lang', lang); } catch (err) {}
+        apply();
+        return;
+      }
+      el = el.parentNode;
+    }
+  });
+  lang = initialLang();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
+  else apply();
+})();
+</script>
 </body>
 </html>
