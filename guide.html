@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>身份验证器 · 本地 TOTP · 使用说明</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='11.2' fill='none' stroke='%23fff' stroke-width='4.4'/%3E%3Cpath d='M20 20V12.6M20 20h6.2' fill='none' stroke='%237aa9ff' stroke-width='4.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#080d18;
+    --bg2:#0c1322;
+    --surface:#121b2c;
+    --surface2:#18233a;
+    --line:#233149;
+    --text:#e9eefb;
+    --muted:#95a3c0;
+    --accent:#4d8dff;
+    --accent2:#22d3ee;
+    --warn:#f59e0b;
+    --danger:#e03131;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    font-size:16px;
+    line-height:1.75;
+    color:var(--text);
+    background:
+      radial-gradient(900px 520px at 12% -12%, rgba(77,141,255,.20), transparent 60%),
+      radial-gradient(760px 440px at 92% -4%, rgba(34,211,238,.13), transparent 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:#8fb8ff;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:920px;margin:0 auto;padding:0 22px 90px}
+  code,.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.92em}
+  code{background:rgba(77,141,255,.12);border:1px solid rgba(77,141,255,.22);border-radius:6px;padding:1px 6px}
+
+  /* 顶部 */
+  .hero{padding:76px 0 44px;text-align:center}
+  .logo{
+    width:64px;height:64px;margin:0 auto 22px;border-radius:19px;
+    background:linear-gradient(135deg,#22375c,#0d1524);
+    border:1px solid rgba(122,169,255,.28);
+    display:grid;place-items:center;box-shadow:0 14px 40px rgba(0,0,0,.5);
+  }
+  .logo svg{width:100%;height:100%;display:block}
+  h1{font-size:34px;line-height:1.3;margin:0 0 14px;letter-spacing:.3px}
+  .sub{color:var(--muted);font-size:17px;margin:0 auto;max-width:620px}
+  .badges{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:26px 0 0}
+  .badge{
+    font-size:13.5px;color:#cfe0ff;background:rgba(77,141,255,.12);
+    border:1px solid rgba(77,141,255,.26);border-radius:999px;padding:5px 13px;
+  }
+  .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:32px 0 0}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 24px;
+    border-radius:12px;border:1px solid var(--line);background:var(--surface2);
+    color:var(--text);font-size:15.5px;font-weight:600;
+  }
+  .btn:hover{text-decoration:none;border-color:#33456a}
+  .btn-primary{
+    background:linear-gradient(135deg,#4d8dff,#2f6fe0);border-color:transparent;
+    box-shadow:0 10px 26px rgba(77,141,255,.32);
+  }
+
+  /* 区块 */
+  section{margin-top:58px}
+  h2{font-size:23px;margin:0 0 18px;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+  h2::before{
+    content:"";width:4px;height:20px;border-radius:2px;
+    background:linear-gradient(180deg,var(--accent),var(--accent2));
+  }
+  h3{font-size:17px;margin:26px 0 8px}
+  p{margin:0 0 14px}
+  .lead{color:#c7d4ee;font-size:16.5px}
+
+  .card{
+    background:linear-gradient(165deg,#131d31,#0d1524);
+    border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;
+  }
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .card h4{margin:0 0 8px;font-size:16.5px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.7}
+  .ico{font-size:22px;margin-bottom:10px;display:block}
+
+  ul{margin:0 0 14px;padding-left:22px}
+  li{margin:6px 0}
+  li b{color:#dce7ff}
+
+  table{width:100%;border-collapse:collapse;margin:6px 0 16px;font-size:14.5px}
+  th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:#cfe0ff;font-weight:600;background:rgba(77,141,255,.07)}
+  td:first-child{color:var(--muted)}
+
+  /* 流程图 */
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:18px 0 8px}
+  .flow-box{
+    flex:1 1 190px;background:var(--surface);border:1px solid var(--line);
+    border-radius:13px;padding:14px 16px;font-size:14.5px;
+  }
+  .flow-box .t{font-weight:600;color:#dce7ff;margin-bottom:4px}
+  .flow-box .d{color:var(--muted);font-size:13.5px;line-height:1.6}
+  .flow-arrow{display:grid;place-items:center;color:#4a5a7a;font-size:19px;padding:0 2px}
+
+  /* 步骤 */
+  .steps{counter-reset:s;list-style:none;padding:0;margin:0}
+  .steps li{
+    counter-increment:s;position:relative;padding:0 0 4px 46px;margin:0 0 18px;
+  }
+  .steps li::before{
+    content:counter(s);position:absolute;left:0;top:1px;
+    width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(77,141,255,.14);border:1px solid rgba(77,141,255,.34);
+    color:#9dc0ff;font-size:14px;font-weight:700;
+  }
+  .steps .st{font-weight:600;color:#dce7ff}
+  .steps .sd{color:var(--muted);font-size:14.5px}
+
+  .note{
+    border-left:3px solid var(--accent);background:rgba(77,141,255,.08);
+    border-radius:0 10px 10px 0;padding:13px 17px;margin:16px 0;font-size:14.5px;color:#cfdcf6;
+  }
+  .note.warn{border-left-color:var(--warn);background:rgba(245,158,11,.09);color:#f4dcb6}
+  .note.danger{border-left-color:var(--danger);background:rgba(224,49,49,.09);color:#f6c9c9}
+  .note b{color:#fff}
+
+  details{
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:13px 17px;margin:10px 0;
+  }
+  details summary{cursor:pointer;font-weight:600;font-size:15px;color:#dce7ff;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"＋ ";color:var(--accent)}
+  details[open] summary::before{content:"－ "}
+  details p{margin:10px 0 0;color:var(--muted);font-size:14.5px}
+
+  footer{
+    margin-top:64px;padding-top:26px;border-top:1px solid var(--line);
+    color:#6d7c9b;font-size:13.5px;text-align:center;line-height:1.8;
+  }
+  @media (max-width:640px){
+    body{font-size:15px}
+    h1{font-size:26px}
+    .hero{padding:52px 0 30px}
+    .flow-arrow{transform:rotate(90deg);flex:0 0 100%;height:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="11.2" fill="none" stroke="#ffffff" stroke-width="4.4"></circle><path d="M20 20V12.6M20 20h6.2" fill="none" stroke="#7aa9ff" stroke-width="4.4" stroke-linecap="round"></path></svg></div>
+    <h1>身份验证器 · 本地 TOTP</h1>
+    <p class="sub">一个 HTML 文件的两步验证器：密钥只以密文留在你自己的浏览器里，没有账号、没有云端、没有一个外部请求。</p>
+    <div class="badges">
+      <span class="badge">单文件 · 可离线</span>
+      <span class="badge">AES-256-GCM 本地加密</span>
+      <span class="badge">扫码搬运 · 不经过服务器</span>
+      <span class="badge">附带密码本</span>
+      <span class="badge">中 / 繁 / EN / 日 / 한</span>
+    </div>
+    <div class="cta">
+      <a class="btn btn-primary" href="./index.html">打开验证器 →</a>
+      <a class="btn" href="#security">先看安全边界</a>
+    </div>
+  </header>
+
+  <section id="what">
+    <h2>它解决什么问题</h2>
+    <p class="lead">两步验证（2FA）已经是标配，但密钥放在哪里一直是个两难：手机 App 换机要重新录入，云端密码管理器等于把命门交给第三方。</p>
+    <p>这个工具换了个思路 —— <b>把验证器做成一个网页文件</b>。它不需要安装、不联网、不留后端，密钥用你的主密码派生出的密钥加密后，只存在当前浏览器的 <span class="mono">localStorage</span> 里。服务器（如果有）只做一件事：把页面发给你。</p>
+    <div class="cards">
+      <div class="card">
+        <span class="ico">🔐</span>
+        <h4>密钥不出本机</h4>
+        <p>主密码经 PBKDF2-SHA256（21 万次）派生密钥，再用 AES-256-GCM 加密。密码错了，密文就是解不开。</p>
+      </div>
+      <div class="card">
+        <span class="ico">📄</span>
+        <h4>一个文件就是全部</h4>
+        <p>二维码生成/识别的库都内嵌在 HTML 里，拷到 U 盘、发给自己都能用，断网照样出验证码。</p>
+      </div>
+      <div class="card">
+        <span class="ico">📱</span>
+        <h4>搬运过程是密文</h4>
+        <p>电脑上录入整理，手机上扫码带走一份，全程只传密文和一次性同步密码，服务器看不到明文。</p>
+      </div>
+      <div class="card">
+        <span class="ico">🗂️</span>
+        <h4>顺带管密码</h4>
+        <p>内置密码本，用独立专用密码再加密一层；存完整密码，或只存 <span class="mono">z***9</span> 这种提示词。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="security">
+    <h2>安全边界：它保护什么，不保护什么</h2>
+    <div class="flow">
+      <div class="flow-box">
+        <div class="t">① 你输入主密码</div>
+        <div class="d">PBKDF2-SHA256 · 21 万次 · 16 字节随机盐</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        <div class="t">② 派生 AES-256-GCM 密钥</div>
+        <div class="d">密钥只在内存里，密码本身不会被保存</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        <div class="t">③ 密文写入本机</div>
+        <div class="d">验证码密钥与密码本密文都只存在 localStorage</div>
+      </div>
+    </div>
+    <p><b>它能做到的：</b>数据以密文形式落盘，别人拿到那些字符也读不出密钥；不小心发错文件、被人翻到浏览器存储，都不会直接泄露。</p>
+    <p><b>它做不到的：</b></p>
+    <ul>
+      <li><b>不能防住"已经解锁的页面"</b>：解锁期间页面里是明文，公共电脑用完请点「锁定」。</li>
+      <li><b>没有找回途径</b>：忘记主密码，数据就解不开了。唯一留底方式是先下载一份加密备份。</li>
+      <li><b>为了免重复输密码</b>，解锁后会把存档密钥留在本机会话里，锁定或清空即删除。安全边界是你的设备与浏览器。</li>
+      <li><b>明文导出很危险</b>：那是全部密钥的原文，别放网盘、别发聊天。</li>
+    </ul>
+    <div class="note warn"><b>直接说清取舍：</b>这是"自己保管、自己负责"的工具。它不提供账号找回、云端备份或客服兜底；两台设备各存一份，才是它设计的正常用法。</div>
+  </section>
+
+  <section id="start">
+    <h2>五分钟上手</h2>
+    <ol class="steps">
+      <li>
+        <div class="st">打开页面，设置主密码</div>
+        <div class="sd">至少 8 位，建议只记在脑子里。密码提示可选，会明文显示在锁屏上，别写敏感内容。</div>
+      </li>
+      <li>
+        <div class="st">添加第一个账户</div>
+        <div class="sd">点「＋ 添加账户」，三种方式任选：粘贴站点给的 <span class="mono">otpauth://</span> 链接；直接填 Base32 密钥；上传二维码截图（也可以把截图拖进窗口或按 Ctrl+V 粘贴）。</div>
+      </li>
+      <li>
+        <div class="st">核对实时预览</div>
+        <div class="sd">弹窗里有「实时预览」，显示出的 6 位数字应和手机上的一致，说明密钥填对了。</div>
+      </li>
+      <li>
+        <div class="st">日常使用</div>
+        <div class="sd">卡片可折叠、可遮挡、可置顶、可拖动排序，点验证码即复制。顶栏圆环是剩余刷新秒数。</div>
+      </li>
+      <li>
+        <div class="st">把数据备份到手机</div>
+        <div class="sd">见下一节。这一步别跳过 —— 浏览器数据是会被清掉的。</div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sync">
+    <h2>跨设备搬运（顺带就是备份）</h2>
+    <p>"同步"不是云同步，而是把本机密文打包成一段<b>一次性加密串</b>或二维码，由你自己搬到另一台设备上导入合并。</p>
+    <div class="flow">
+      <div class="flow-box">
+        <div class="t">电脑：勾选条目</div>
+        <div class="d">生成 8 位同步密码（每次随机）→ 加密成 TOTP1.… 密文</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        <div class="t">手机：扫码 / 粘贴</div>
+        <div class="d">输入同一串同步密码 → 解密 → 合并导入（重复项自动跳过）</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        <div class="t">两端各存一份</div>
+        <div class="d">主密码与同步密码无关，谁的密码都不会进密文</div>
+      </div>
+    </div>
+    <div class="note"><b>为什么要两个密码？</b>主密码只负责"打开本机存档"，永远不离开设备；同步密码只负责"这一趟搬运"，用完即弃。所以密文被别人拿到，也不会泄漏你的主密码。</div>
+    <div class="note danger"><b>务必这样做：</b>同步密码走另一个渠道（口头、当面、另一条消息）；加密串和密码不要发在同一个聊天里；同步完成后删掉相关聊天记录与截图。</div>
+    <p>条目太多、二维码太密扫不出来时，直接「复制加密串」用聊天工具发过去（密码另发），在手机上粘贴导入即可。同一套机制还能传一段文字（文本传递）。</p>
+  </section>
+
+  <section id="book">
+    <h2>密码本：再上一把锁</h2>
+    <p>验证码和密码本共用一份存档，但密码本额外用<b>专用密码</b>独立加密一层。也就是说：光有主密码也打不开密码本，每次进入都要再验证一次。</p>
+    <ul>
+      <li>条目字段：网站名、用户名、密码（或提示词）、网址、备注、图标、置顶。</li>
+      <li>密码栏默认毛玻璃遮挡，点右侧眼睛才显示；点一下即复制。</li>
+      <li>密码框不限长度、不限字符，中文、空格、emoji 都能存 —— 存 <span class="mono">z***9</span> 这种提示词也完全合法。</li>
+      <li>忘记专用密码只能清空密码本重设（验证码账户不受影响），所以它同样"没有找回"。</li>
+    </ul>
+  </section>
+
+  <section id="compare">
+    <h2>和常见做法比</h2>
+    <table>
+      <tr><th>做法</th><th>换来什么</th><th>代价</th></tr>
+      <tr><td>手机 App</td><td>离线、成熟</td><td>换机要重新录入；桌面录入很痛苦</td></tr>
+      <tr><td>云端密码管理器</td><td>自动同步、能找回</td><td>密钥在别人服务器上，账号被盗=全丢</td></tr>
+      <tr><td>CDN 在线工具</td><td>打开即用</td><td>断网不可用，第三方脚本看得见你的密钥</td></tr>
+      <tr><td><b>本工具</b></td><td>单文件、离线、无第三方请求、扫码搬运不过服务器、桌面录入顺手</td><td>数据只在本机浏览器，需要你自己保持两份；忘记密码无法找回</td></tr>
+    </table>
+  </section>
+
+  <section id="faq">
+    <h2>常见问题</h2>
+    <details><summary>清浏览器数据 / 换电脑，数据还在吗？</summary><p>不在。数据只存在于当前浏览器，这是"没有云端"的直接代价。请至少让两台设备各有一份，并定期同步一次。</p></details>
+    <details><summary>忘记主密码怎么办？</summary><p>没有任何办法解密。可行做法只有在清空之前先下载那份加密备份（它不含密码本身），日后想起主密码仍可导入恢复。</p></details>
+    <details><summary>验证码一直提示错误？</summary><p>多半是本机时间不准。TOTP 依赖系统时间，把两台设备都设成"自动校准时间"。</p></details>
+    <details><summary>摄像头/剪贴板用不了？</summary><p>摄像头需要 HTTPS 页面并授权；用 <span class="mono">file://</span> 打开本地文件时摄像头不可用，剪贴板也可能被拒。手动粘贴永远可用。</p></details>
+    <details><summary>导入会不会覆盖我已有的数据？</summary><p>不会。导入是合并模式：验证码按密钥去重，密码条目按"网站+用户名"去重，重复的自动跳过。</p></details>
+    <details><summary>能同步到几台设备？</summary><p>没有数量限制，但每台设备都是独立存档，需要各自导入一次；没有"自动推送"。</p></details>
+    <details><summary>它会把我的数据传到哪里吗？</summary><p>不会。页面没有任何外链脚本、统计或字体请求，所有功能都在本地完成；翻一下源码就能确认。</p></details>
+  </section>
+
+  <section id="end">
+    <h2>开始之前，请记住三句话</h2>
+    <div class="card">
+      <p style="margin:0 0 10px">1. <b>主密码不出本机</b>，同步密码只管这一趟。</p>
+      <p style="margin:0 0 10px">2. <b>两台设备各存一份</b>，才算真的备份。</p>
+      <p style="margin:0">3. <b>密码与密文分渠道走</b>，用完即删。</p>
+    </div>
+    <div class="cta" style="justify-content:flex-start;margin-top:26px">
+      <a class="btn btn-primary" href="./index.html">打开验证器 →</a>
+    </div>
+  </section>
+
+  <footer>
+    身份验证器 · 本地 TOTP · 单文件离线验证器<br>
+    本页与验证器均为纯静态页面，不加载任何外部资源。
+  </footer>
+
+</div>
+</body>
+</html>
