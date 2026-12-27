@@ -1,4 +1,4 @@
-# 身份验证器 · 本地 TOTP
+做成# 身份验证器 · 本地 TOTP
 
 **一个 HTML 文件的两步验证（TOTP）验证器：离线可用、零后端、零第三方请求，附带独立二次加密的密码本。**
 
@@ -43,6 +43,7 @@
 - **备份**：加密备份导出/导入（合并去重）、明文 JSON 导出（危险操作，二次确认）
 - **多语言**：简体中文 / 繁體中文 / English / 日本語 / 한국어，自动跟随浏览器语言并可随时切换
 - **自动锁定**：关闭 / 1 / 5 / 15 分钟无操作回到锁屏
+- **添加到主屏幕（PWA）**：在线版在手机浏览器里「添加到主屏幕」后带图标、无地址栏，断网也能打开（Service Worker 离线缓存页面外壳）
 
 ### 安全模型（请先读完再用）
 
@@ -62,6 +63,7 @@
 4. 想把数据带到手机上：点「同步」→ 勾选条目 → 记下 8 位同步密码 → 手机打开同一页面 →
    「导入账户」扫码 → 输入密码 → 合并导入。
    同步密码请另走渠道告知，不要和加密串发在同一个聊天里。
+5. 手机上用在线版时，可在浏览器菜单里选「添加到主屏幕」，像 App 一样全屏打开，断网也能用。
 
 ### 已知限制
 
@@ -125,6 +127,7 @@ all the way and never touches a server.
 - **Backup**: encrypted export/import (merge + de-duplicate), plaintext JSON export (gated behind a warning)
 - **Five languages**: 简体中文 / 繁體中文 / English / 日本語 / 한국어, auto-detected and switchable
 - **Auto-lock**: off / 1 / 5 / 15 minutes of inactivity
+- **Add to home screen (PWA)**: on the hosted site, add it to your phone's home screen for an icon and a standalone window; a service worker keeps the page shell available offline
 
 ### Security model (read this first)
 
@@ -147,6 +150,7 @@ all the way and never touches a server.
 4. To carry data to your phone: “Sync” → pick entries → note the 8-digit sync password → open the same page on
    the phone → “Import” → scan → enter the password → merge. Send the password over a different channel than
    the code, and delete the messages afterwards.
+5. On a phone, use the browser menu's “Add to Home Screen” with the hosted page to open it full-screen like an app — it also works offline once loaded.
 
 ### Known limitations
 
